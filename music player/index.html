@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Music Player</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- Hidden Audio Element -->
+    <audio id="audioPlayer" preload="metadata"></audio>
+
+    <div class="app">
+        <!-- Left Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fas fa-music"></i>
+                <span>My Music</span>
+            </div>
+            
+            <button class="add-music-btn" onclick="openAddModal()">
+                <i class="fas fa-plus"></i> Add Music URL
+            </button>
+            
+            <nav class="nav-menu">
+                <button class="nav-item active" onclick="switchView('songs')">
+                    <i class="fas fa-home"></i>
+                    <span>Discover</span>
+                </button>
+                <button class="nav-item" onclick="switchView('albums')">
+                    <i class="fas fa-book"></i>
+                    <span>My Library</span>
+                </button>
+                <button class="nav-item" onclick="switchView('radio')">
+                    <i class="fas fa-radio"></i>
+                    <span>Radio</span>
+                </button>
+            </nav>
+
+            <div class="playlists">
+                <h3>My Playlists</h3>
+                <div class="playlist-item active" onclick="switchView('songs')">
+                    <i class="fas fa-list"></i>
+                    <span>All Songs</span>
+                </div>
+                <div class="playlist-item" onclick="loadPlaylist('liked')">
+                    <i class="fas fa-heart"></i>
+                    <span>Liked Songs</span>
+                </div>
+                <div class="playlist-item" onclick="loadPlaylist('recent')">
+                    <i class="fas fa-clock"></i>
+                    <span>Recently Played</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="header">
+                <div class="search-bar">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search for songs..." id="searchInput" onkeyup="searchSongs(this.value)">
+                </div>
+                <div class="user-profile">
+                    <i class="fas fa-user-circle"></i>
+                </div>
+            </div>
+
+            <button class="back-btn-header" id="backBtn" onclick="goBack()">
+                <i class="fas fa-arrow-left"></i>
+                <span>Back</span>
+            </button>
+
+            <!-- Now Playing Section -->
+            <div class="now-playing" id="nowPlaying">
+                <div class="album-art">
+                    <img id="currentAlbumArt" src="https://via.placeholder.com/200/333/fff?text=No+Song" alt="Album Art">
+                    <div class="playing-indicator" id="visualizer">
+                        <div class="playing-bar"></div>
+                        <div class="playing-bar"></div>
+                        <div class="playing-bar"></div>
+                        <div class="playing-bar"></div>
+                    </div>
+                </div>
+                <div class="song-info">
+                    <h2 class="song-title" id="currentSongTitle">Select a Song</h2>
+                    <p class="artist-name" id="currentArtistName">Your Music Player</p>
+                    
+                    <div class="player-controls">
+                        <button class="control-btn" id="shuffleBtn" onclick="toggleShuffle()" title="Shuffle">
+                            <i class="fas fa-random"></i>
+                        </button>
+                        
+                        <button class="control-btn" onclick="previousSong()" title="Previous">
+                            <i class="fas fa-step-backward"></i>
+                        </button>
+                        
+                        <button class="control-btn play-btn" id="playPauseBtn" onclick="togglePlay()">
+                            <i class="fas fa-play"></i>
+                        </button>
+                        
+                        <button class="control-btn" onclick="nextSong()" title="Next">
+                            <i class="fas fa-step-forward"></i>
+                        </button>
+                        
+                        <button class="control-btn" id="repeatBtn" onclick="toggleRepeat()" title="Repeat">
+                            <i class="fas fa-redo"></i>
+                        </button>
+                    </div>
+
+                    <div class="volume-container">
+                        <i class="fas fa-volume-down"></i>
+                        <div class="volume-slider" id="volumeSlider">
+                            <div class="volume-level" id="volumeLevel" style="width: 70%"></div>
+                        </div>
+                        <i class="fas fa-volume-up"></i>
+                    </div>
+                    
+                    <div class="time-display">
+                        <span id="currentTime">0:00</span>
+                        <span id="totalTime">0:00</span>
+                    </div>
+                    <div class="progress-bar" onclick="seekTo(event)">
+                        <div class="progress" id="progressBar"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Views -->
+            <div class="view-container active" id="songsView">
+                <div class="content-section">
+                    <h3>
+                        My Songs
+                        <div class="view-toggle">
+                            <button class="view-btn active">List</button>
+                            <button class="view-btn" onclick="switchView('albums')">Albums</button>
+                        </div>
+                    </h3>
+                    <div class="song-list" id="mainSongList"></div>
+                </div>
+            </div>
+
+            <div class="view-container" id="albumsView">
+                <div class="content-section">
+                    <h3>My Albums</h3>
+                    <div class="albums-grid" id="albumsGrid"></div>
+                </div>
+            </div>
+
+            <div class="view-container" id="albumDetailView">
+                <div class="album-header">
+                    <img src="" alt="Album" class="album-header-img" id="albumDetailImg">
+                    <div class="album-header-info">
+                        <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Album</div>
+                        <h1 id="albumDetailTitle">Album Title</h1>
+                        <div class="album-meta">
+                            <span style="color: #fff; font-weight: 600;" id="albumDetailArtist">Artist</span>
+                            <span class="dot"></span>
+                            <span id="albumDetailYear">2020</span>
+                            <span class="dot"></span>
+                            <span id="albumDetailSongs">10 songs</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="song-list" id="albumSongList"></div>
+            </div>
+
+            <div class="view-container" id="radioView">
+                <div class="content-section">
+                    <h3>Radio Stations</h3>
+                    <p style="color: #b3b3b3; margin-top: 20px;">Coming soon...</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Sidebar -->
+        <aside class="right-sidebar">
+            <div class="section">
+                <h3>Featured Artists</h3>
+                <div class="artist-grid" id="artistGrid"></div>
+            </div>
+            
+            <div class="section">
+                <h3>All Artists</h3>
+                <div class="artist-list" id="artistList"></div>
+            </div>
+            
+            <div class="section" style="margin-top: 32px;">
+                <h3>Queue</h3>
+                <div style="color: #b3b3b3; font-size: 14px; margin-top: 12px;">
+                    <p>Next up:</p>
+                    <div id="queueList" style="margin-top: 8px;"></div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Add Song Modal -->
+    <div class="modal" id="addModal">
+        <div class="modal-content">
+            <h2>Add New Song</h2>
+            <div class="form-group">
+                <label>Song Title</label>
+                <input type="text" id="newSongTitle" placeholder="Enter song title">
+            </div>
+            <div class="form-group">
+                <label>Artist Name</label>
+                <input type="text" id="newSongArtist" placeholder="Enter artist name">
+            </div>
+            <div class="form-group">
+                <label>Audio URL (MP3)</label>
+                <input type="text" id="newSongUrl" placeholder="https://example.com/song.mp3">
+            </div>
+            <div class="form-group">
+                <label>Cover Image URL</label>
+                <input type="text" id="newSongCover" placeholder="https://example.com/cover.jpg" value="https://via.placeholder.com/300/1db954/ffffff?text=Music">
+            </div>
+            <div class="modal-buttons">
+                <button class="btn-secondary" onclick="closeAddModal()">Cancel</button>
+                <button class="btn-primary" onclick="addNewSong()">Add Song</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Default Music Data with Real URLs (Using sample royalty-free music)
+        let musicData = [
+            {
+                id: 1,
+                title: "Chill Vibes",
+                artist: "Lo-Fi Beats",
+                year: "2023",
+                cover: "https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=300&h=300&fit=crop",
+                url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+                duration: "6:12",
+                plays: 0
+            },
+            {
+                id: 2,
+                title: "Summer Breeze",
+                artist: "Acoustic Guitar",
+                year: "2023",
+                cover: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop",
+                url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+                duration: "7:05",
+                plays: 0
+            },
+            {
+                id: 3,
+                title: "Night Drive",
+                artist: "Synthwave",
+                year: "2024",
+                cover: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=300&h=300&fit=crop",
+                url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+                duration: "5:43",
+                plays: 0
+            },
+            {
+                id: 4,
+                title: "Piano Dreams",
+                artist: "Classical Piano",
+                year: "2023",
+                cover: "https://images.unsplash.com/photo-1520523839897-bd0b52f945a0?w=300&h=300&fit=crop",
+                url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3",
+                duration: "8:20",
+                plays: 0
+            }
+        ];
+
+        // State Management
+        let currentPlaylist = [];
+        let currentSongIndex = -1;
+        let isPlaying = false;
+        let isShuffle = false;
+        let isRepeat = false;
+        let currentView = 'songs';
+        let viewHistory = [];
+        let audio = document.getElementById('audioPlayer');
+        let recentSongs = [];
+        let likedSongs = [];
+        let isDraggingVolume = false;
+
+        // Artist images mapping for mixed pics
+        const artistImages = {
+            "Lo-Fi Beats": "https://images.unsplash.com/photo-1516280440614-6697288d5d38?w=300&h=300&fit=crop",
+            "Acoustic Guitar": "https://images.unsplash.com/photo-1510915361894-db8b60106cb1?w=300&h=300&fit=crop",
+            "Synthwave": "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=300&h=300&fit=crop",
+            "Classical Piano": "https://images.unsplash.com/photo-1520523839897-bd0b52f945a0?w=300&h=300&fit=crop"
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load liked songs from localStorage
+            const savedLikes = localStorage.getItem('likedSongs');
+            if (savedLikes) {
+                likedSongs = JSON.parse(savedLikes);
+            }
+            
+            currentPlaylist = [...musicData];
+            renderSongs();
+            renderAlbums();
+            renderArtists();
+            renderArtistGrid();
+            renderQueue();
+            setupVolumeSlider();
+            
+            // Audio Event Listeners
+            audio.addEventListener('timeupdate', updateProgress);
+            audio.addEventListener('loadedmetadata', () => {
+                const duration = formatTime(audio.duration);
+                document.getElementById('totalTime').textContent = duration;
+            });
+            audio.addEventListener('ended', handleSongEnd);
+            audio.addEventListener('error', (e) => {
+                console.error('Audio error:', e);
+                alert('Error loading audio. Please check the URL.');
+            });
+            
+            // Set initial volume
+            audio.volume = 0.7;
+        });
+
+        function setupVolumeSlider() {
+            const slider = document.getElementById('volumeSlider');
+            
+            slider.addEventListener('mousedown', (e) => {
+                isDraggingVolume = true;
+                updateVolumeFromMouse(e);
+            });
+            
+            document.addEventListener('mousemove', (e) => {
+                if (isDraggingVolume) {
+                    updateVolumeFromMouse(e);
+                }
+            });
+            
+            document.addEventListener('mouseup', () => {
+                isDraggingVolume = false;
+            });
+        }
+
+        function updateVolumeFromMouse(event) {
+            const slider = document.getElementById('volumeSlider');
+            const rect = slider.getBoundingClientRect();
+            let percent = (event.clientX - rect.left) / rect.width;
+            percent = Math.max(0, Math.min(1, percent));
+            
+            audio.volume = percent;
+            document.getElementById('volumeLevel').style.width = (percent * 100) + '%';
+        }
+
+        function renderSongs() {
+            const container = document.getElementById('mainSongList');
+            container.innerHTML = currentPlaylist.map((song, index) => {
+                const globalIndex = musicData.findIndex(s => s.id === song.id);
+                const isLiked = likedSongs.includes(song.id);
+                return `
+                <div class="song-item ${globalIndex === currentSongIndex ? 'active playing' : ''}" 
+                     onclick="playSong(${globalIndex})">
+                    <div style="width: 40px; text-align: center;">
+                        <span class="song-number">${String(index + 1).padStart(2, '0')}</span>
+                        <i class="fas fa-waveform playing-icon"></i>
+                    </div>
+                    <img src="${song.cover}" alt="${song.title}">
+                    <div class="song-details">
+                        <h4>${song.title}</h4>
+                        <p>${song.artist}</p>
+                    </div>
+                    <span class="play-count-song">${song.plays} plays</span>
+                    <span class="duration">${song.duration || '--:--'}</span>
+                    <button class="play-btn-small ${isLiked ? 'liked' : ''}" onclick="event.stopPropagation(); toggleLike(${song.id})">
+                        <i class="${isLiked ? 'fas fa-heart' : 'far fa-heart'}" 
+                           style="color: ${isLiked ? '#1db954' : 'inherit'}"></i>
+                    </button>
+                </div>
+            `}).join('');
+        }
+
+        function renderAlbums() {
+            // Group by artist as albums
+            const artists = [...new Set(musicData.map(s => s.artist))];
+            const container = document.getElementById('albumsGrid');
+            
+            container.innerHTML = artists.map((artist, idx) => {
+                const artistSongs = musicData.filter(s => s.artist === artist);
+                const cover = artistSongs[0]?.cover || 'https://via.placeholder.com/300';
+                return `
+                <div class="album-card" onclick="openAlbum('${artist}')">
+                    <div class="album-art-container">
+                        <img src="${cover}" alt="${artist}">
+                        <div class="play-overlay">
+                            <i class="fas fa-play"></i>
+                        </div>
+                    </div>
+                    <h4>${artist}</h4>
+                    <p>${artistSongs.length} songs</p>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function renderArtists() {
+            const artists = [...new Set(musicData.map(s => s.artist))];
+            const container = document.getElementById('artistList');
+            container.innerHTML = artists.map(artist => {
+                const img = artistImages[artist] || `https://ui-avatars.com/api/?name=${encodeURIComponent(artist)}&background=1db954&color=fff`;
+                return `
+                <div class="artist-item" onclick="openAlbum('${artist}')">
+                    <img src="${img}" alt="${artist}">
+                    <span>${artist}</span>
+                </div>
+            `}).join('');
+        }
+
+        function renderArtistGrid() {
+            const artists = [...new Set(musicData.map(s => s.artist))];
+            const container = document.getElementById('artistGrid');
+            
+            // Show first 4 artists with images in grid
+            container.innerHTML = artists.slice(0, 4).map(artist => {
+                const img = artistImages[artist] || `https://ui-avatars.com/api/?name=${encodeURIComponent(artist)}&background=1db954&color=fff`;
+                return `
+                <div class="artist-card" onclick="openAlbum('${artist}')" title="${artist}">
+                    <img src="${img}" alt="${artist}">
+                    <span>${artist}</span>
+                </div>
+            `}).join('');
+        }
+
+        function renderQueue() {
+            const queue = document.getElementById('queueList');
+            if (currentSongIndex === -1 || currentPlaylist.length === 0) {
+                queue.innerHTML = '<p style="font-size: 12px; opacity: 0.6;">No upcoming songs</p>';
+                return;
+            }
+            
+            const nextSongs = [];
+            for (let i = 1; i <= 3; i++) {
+                const idx = (currentSongIndex + i) % currentPlaylist.length;
+                if (idx !== currentSongIndex) {
+                    nextSongs.push(currentPlaylist[idx]);
+                }
+            }
+            
+            queue.innerHTML = nextSongs.map(song => `
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px;">
+                    <img src="${song.cover}" style="width: 32px; height: 32px; border-radius: 4px;">
+                    <div style="overflow: hidden;">
+                        <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${song.title}</div>
+                        <div style="color: #666; font-size: 11px;">${song.artist}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openAlbum(artist) {
+            const songs = musicData.filter(s => s.artist === artist);
+            if (songs.length === 0) return;
+            
+            viewHistory.push(currentView);
+            currentView = 'albumDetail';
+            
+            document.getElementById('albumDetailImg').src = songs[0].cover;
+            document.getElementById('albumDetailTitle').textContent = artist;
+            document.getElementById('albumDetailArtist').textContent = "Artist Collection";
+            document.getElementById('albumDetailYear').textContent = "2023-2024";
+            document.getElementById('albumDetailSongs').textContent = `${songs.length} songs`;
+            
+            const songList = document.getElementById('albumSongList');
+            songList.innerHTML = songs.map((song, index) => {
+                const globalIndex = musicData.indexOf(song);
+                const isLiked = likedSongs.includes(song.id);
+                return `
+                <div class="song-item ${globalIndex === currentSongIndex ? 'active playing' : ''}" 
+                     onclick="playSong(${globalIndex})">
+                    <div style="width: 40px; text-align: center;">
+                        <span class="song-number">${String(index + 1).padStart(2, '0')}</span>
+                        <i class="fas fa-waveform playing-icon"></i>
+                    </div>
+                    <img src="${song.cover}" alt="${song.title}">
+                    <div class="song-details">
+                        <h4>${song.title}</h4>
+                        <p>${song.artist}</p>
+                    </div>
+                    <span class="duration">${song.duration || '--:--'}</span>
+                    <button class="play-btn-small ${isLiked ? 'liked' : ''}" onclick="event.stopPropagation(); toggleLike(${song.id})">
+                        <i class="${isLiked ? 'fas fa-heart' : 'far fa-heart'}" 
+                           style="color: ${isLiked ? '#1db954' : 'inherit'}"></i>
+                    </button>
+                </div>
+                `;
+            }).join('');
+            
+            document.getElementById('backBtn').classList.add('visible');
+            switchView('albumDetail', false);
+        }
+
+        function playSong(index) {
+            if (index < 0 || index >= musicData.length) return;
+            
+            currentSongIndex = index;
+            const song = musicData[index];
+            
+            // Set audio source
+            audio.src = song.url;
+            audio.load();
+            
+            // Update UI
+            document.getElementById('currentAlbumArt').src = song.cover;
+            document.getElementById('currentSongTitle').textContent = song.title;
+            document.getElementById('currentArtistName').textContent = song.artist;
+            
+            // Play
+            audio.play().then(() => {
+                isPlaying = true;
+                updatePlayButton();
+                document.getElementById('visualizer').classList.add('active');
+            }).catch(e => {
+                console.error('Playback failed:', e);
+                alert('Could not play audio. URL might be invalid or CORS blocked.');
+            });
+            
+            // Update plays
+            song.plays++;
+            
+            // Add to recent
+            if (!recentSongs.includes(song.id)) {
+                recentSongs.unshift(song.id);
+                if (recentSongs.length > 20) recentSongs.pop();
+            }
+            
+            updateActiveStates();
+            renderQueue();
+        }
+
+        function togglePlay() {
+            if (currentSongIndex === -1) {
+                playSong(0);
+                return;
+            }
+            
+            if (isPlaying) {
+                audio.pause();
+                document.getElementById('visualizer').classList.remove('active');
+            } else {
+                audio.play();
+                document.getElementById('visualizer').classList.add('active');
+            }
+            isPlaying = !isPlaying;
+            updatePlayButton();
+        }
+
+        function updatePlayButton() {
+            const btn = document.getElementById('playPauseBtn');
+            btn.innerHTML = `<i class="fas ${isPlaying ? 'fa-pause' : 'fa-play'}"></i>`;
+        }
+
+        function previousSong() {
+            if (currentPlaylist.length === 0) return;
+            
+            let prev;
+            if (isShuffle) {
+                prev = Math.floor(Math.random() * currentPlaylist.length);
+            } else {
+                prev = currentSongIndex - 1;
+                if (prev < 0) prev = currentPlaylist.length - 1;
+            }
+            
+            // Map playlist index to musicData index
+            const songId = currentPlaylist[prev].id;
+            const globalIndex = musicData.findIndex(s => s.id === songId);
+            playSong(globalIndex);
+        }
+
+        function nextSong() {
+            if (currentPlaylist.length === 0) return;
+            
+            let next;
+            if (isShuffle) {
+                next = Math.floor(Math.random() * currentPlaylist.length);
+            } else {
+                next = currentSongIndex + 1;
+                if (next >= currentPlaylist.length) next = 0;
+            }
+            
+            const songId = currentPlaylist[next].id;
+            const globalIndex = musicData.findIndex(s => s.id === songId);
+            playSong(globalIndex);
+        }
+
+        function handleSongEnd() {
+            if (isRepeat) {
+                audio.currentTime = 0;
+                audio.play();
+            } else {
+                nextSong();
+            }
+        }
+
+        function toggleShuffle() {
+            isShuffle = !isShuffle;
+            document.getElementById('shuffleBtn').classList.toggle('active', isShuffle);
+        }
+
+        function toggleRepeat() {
+            isRepeat = !isRepeat;
+            audio.loop = isRepeat;
+            document.getElementById('repeatBtn').classList.toggle('active', isRepeat);
+        }
+
+        function seekTo(event) {
+            if (!audio.duration) return;
+            
+            const rect = event.currentTarget.getBoundingClientRect();
+            const percent = (event.clientX - rect.left) / rect.width;
+            audio.currentTime = percent * audio.duration;
+        }
+
+        function updateProgress() {
+            if (!audio.duration) return;
+            
+            const percent = (audio.currentTime / audio.duration) * 100;
+            document.getElementById('progressBar').style.width = percent + '%';
+            document.getElementById('currentTime').textContent = formatTime(audio.currentTime);
+            
+            if (!audio.duration || isNaN(audio.duration)) {
+                document.getElementById('totalTime').textContent = '--:--';
+            } else {
+                document.getElementById('totalTime').textContent = formatTime(audio.duration);
+            }
+        }
+
+        function formatTime(seconds) {
+            if (isNaN(seconds)) return '0:00';
+            const min = Math.floor(seconds / 60);
+            const sec = Math.floor(seconds % 60);
+            return `${min}:${sec.toString().padStart(2, '0')}`;
+        }
+
+        function updateActiveStates() {
+            // Update current view
+            if (currentView === 'songs') renderSongs();
+            if (currentView === 'albumDetail') {
+                const artist = document.getElementById('albumDetailTitle').textContent;
+                if (artist !== 'Album Title') openAlbum(artist);
+            }
+            
+            renderQueue();
+        }
+
+        function switchView(viewName, saveHistory = true) {
+            if (saveHistory && currentView !== viewName && currentView !== 'albumDetail') {
+                viewHistory.push(currentView);
+            }
+            currentView = viewName;
+            
+            document.querySelectorAll('.view-container').forEach(v => v.classList.remove('active'));
+            
+            const viewMap = {
+                'songs': 'songsView',
+                'albums': 'albumsView',
+                'albumDetail': 'albumDetailView',
+                'radio': 'radioView'
+            };
+            
+            const viewId = viewMap[viewName];
+            if (viewId) document.getElementById(viewId).classList.add('active');
+            
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.getAttribute('onclick')?.includes(viewName)) {
+                    item.classList.add('active');
+                }
+            });
+            
+            if (viewName === 'albumDetail') {
+                document.getElementById('backBtn').classList.add('visible');
+            } else {
+                document.getElementById('backBtn').classList.remove('visible');
+            }
+        }
+
+        function goBack() {
+            if (viewHistory.length > 0) {
+                const prevView = viewHistory.pop();
+                switchView(prevView, false);
+            } else {
+                switchView('albums');
+            }
+        }
+
+        function searchSongs(query) {
+            if (!query) {
+                currentPlaylist = [...musicData];
+                renderSongs();
+                return;
+            }
+            
+            currentPlaylist = musicData.filter(song => 
+                song.title.toLowerCase().includes(query.toLowerCase()) || 
+                song.artist.toLowerCase().includes(query.toLowerCase())
+            );
+            renderSongs();
+        }
+
+        function loadPlaylist(type) {
+            if (type === 'liked') {
+                currentPlaylist = musicData.filter(s => likedSongs.includes(s.id));
+                if (currentPlaylist.length === 0) {
+                    alert('No liked songs yet! Click the heart icon on any song to add it here.');
+                    return;
+                }
+            } else if (type === 'recent') {
+                currentPlaylist = recentSongs.map(id => musicData.find(s => s.id === id)).filter(Boolean);
+                if (currentPlaylist.length === 0) {
+                    alert('No recently played songs!');
+                    return;
+                }
+            }
+            switchView('songs');
+            renderSongs();
+        }
+
+        function toggleLike(songId) {
+            const idx = likedSongs.indexOf(songId);
+            if (idx > -1) {
+                likedSongs.splice(idx, 1);
+            } else {
+                likedSongs.push(songId);
+            }
+            
+            // Save to localStorage
+            localStorage.setItem('likedSongs', JSON.stringify(likedSongs));
+            
+            // Re-render to show updated state
+            renderSongs();
+            
+            // If in album detail view, refresh it too
+            if (currentView === 'albumDetail') {
+                const artist = document.getElementById('albumDetailTitle').textContent;
+                if (artist !== 'Album Title') openAlbum(artist);
+            }
+        }
+
+        function openAddModal() {
+            document.getElementById('addModal').classList.add('active');
+        }
+
+        function closeAddModal() {
+            document.getElementById('addModal').classList.remove('active');
+        }
+
+        function addNewSong() {
+            const title = document.getElementById('newSongTitle').value;
+            const artist = document.getElementById('newSongArtist').value;
+            const url = document.getElementById('newSongUrl').value;
+            const cover = document.getElementById('newSongCover').value;
+            
+            if (!title || !artist || !url) {
+                alert('Please fill in all required fields!');
+                return;
+            }
+            
+            const newSong = {
+                id: Date.now(),
+                title,
+                artist,
+                cover,
+                url,
+                year: new Date().getFullYear(),
+                plays: 0,
+                duration: '0:00'
+            };
+            
+            // Test if URL is valid
+            const testAudio = new Audio();
+            testAudio.preload = 'metadata';
+            testAudio.onloadedmetadata = () => {
+                newSong.duration = formatTime(testAudio.duration);
+                musicData.push(newSong);
+                currentPlaylist = [...musicData];
+                
+                // Add artist image if new
+                if (!artistImages[artist]) {
+                    artistImages[artist] = cover;
+                }
+                
+                renderSongs();
+                renderAlbums();
+                renderArtists();
+                renderArtistGrid();
+                closeAddModal();
+                
+                // Clear form
+                document.getElementById('newSongTitle').value = '';
+                document.getElementById('newSongArtist').value = '';
+                document.getElementById('newSongUrl').value = '';
+                
+                alert('Song added successfully!');
+            };
+            testAudio.onerror = () => {
+                alert('Invalid audio URL. Please check and try again.');
+            };
+            testAudio.src = url;
+        }
+
+        // Keyboard Controls
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT') return;
+            
+            if (e.code === 'Space') {
+                e.preventDefault();
+                togglePlay();
+            } else if (e.code === 'ArrowRight') {
+                nextSong();
+            } else if (e.code === 'ArrowLeft') {
+                previousSong();
+            } else if (e.code === 'ArrowUp') {
+                e.preventDefault();
+                audio.volume = Math.min(1, audio.volume + 0.1);
+                document.getElementById('volumeLevel').style.width = (audio.volume * 100) + '%';
+            } else if (e.code === 'ArrowDown') {
+                e.preventDefault();
+                audio.volume = Math.max(0, audio.volume - 0.1);
+                document.getElementById('volumeLevel').style.width = (audio.volume * 100) + '%';
+            }
+        });
+
+        // Close modal on outside click
+        document.getElementById('addModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('addModal')) {
+                closeAddModal();
+            }
+        });
+    </script>
+</body>
+</html>
